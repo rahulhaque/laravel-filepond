@@ -38,6 +38,9 @@ class S3UploadDriver implements UploaderInterface
 
     public function initChunkUpload(Request $request): string
     {
+        // Reject uploads exceeding the configured maximum file size
+        FilepondUtil::assertMaxFileSize((int) $request->header('Upload-Length'));
+
         $filepond = $this->model::create([
             'filepath' => '',
             'filename' => Str::uuid().'.tmp',
@@ -73,6 +76,32 @@ class S3UploadDriver implements UploaderInterface
         $contentLength = (int) $request->header('Content-Length');
         $uploadLength = (int) $request->header('Upload-Length');
         $uploadName = $request->header('Upload-Name');
+
+        // Only the owner of the upload can append chunks to it
+        FilepondUtil::authorizeOwner($filepond);
+
+        $size = array_sum(array_column($filepond->upload_tags ?? [], 'Size'));
+
+        // If the upload is already finalized or expired, do not accept
+        // any further chunks and report back the current offset
+        if ($filepond->upload_id === null || $filepond->filepath !== '' || FilepondUtil::isExpired($filepond)) {
+            return $size;
+        }
+
+        // Validate and sanitize the file name early so malicious
+        // values are rejected before any chunk is uploaded
+        if ($uploadName !== null && $uploadName !== '') {
+            $uploadName = FilepondUtil::sanitizeFilename($uploadName);
+        }
+
+        // Reject chunks pushing the upload beyond the configured maximum file size
+        if ($uploadLength > 0) {
+            FilepondUtil::assertMaxFileSize($uploadLength);
+        }
+
+        if ($contentLength > 0) {
+            FilepondUtil::assertMaxFileSize($size + $contentLength);
+        }
 
         $partNumber = count($filepond->upload_tags) + 1;
 
@@ -115,6 +144,12 @@ class S3UploadDriver implements UploaderInterface
         $size = array_sum(array_column($filepond->upload_tags, 'Size'));
 
         if ($size === $uploadLength) {
+            if ($uploadName === null || $uploadName === '') {
+                throw new InvalidChunkException('Upload-Name header is required to finalize the upload.');
+            }
+
+            $uploadName = FilepondUtil::sanitizeFilename($uploadName);
+
             $tags = array_map(
                 fn ($tag): array => [
                     'ETag' => $tag['ETag'],
@@ -159,6 +194,9 @@ class S3UploadDriver implements UploaderInterface
         $id = FilepondUtil::getFilepondId($request->patch);
         $filepond = $this->model::findOrFail($id);
 
+        // Only the owner of the upload can read its offset
+        FilepondUtil::authorizeOwner($filepond);
+
         return array_sum(array_column($filepond->upload_tags ?? [], 'Size'));
     }
 
@@ -167,6 +205,9 @@ class S3UploadDriver implements UploaderInterface
         $id = FilepondUtil::getFilepondId($request->getContent());
 
         $filepond = $this->model::findOrFail($id);
+
+        // Only the owner of the upload can delete it
+        FilepondUtil::authorizeOwner($filepond);
 
         if (config('filepond.soft_delete', true)) {
             return $filepond->delete();

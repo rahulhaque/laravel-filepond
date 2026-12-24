@@ -250,6 +250,10 @@ By default `soft_delete` is set to `true` to keep track of all the files uploade
 
 By default, `max_previewable_file_size` is set to 5mb which allows files under 5mb to be previewed in FilePond UI in case of validation error on form submit. Files exceeding this size will only show file name and size in the UI without downloading the whole files.
 
+#### Max Chunk Uploaded File Size
+
+By default, there is no total file size limit for the chunked uploads. Set `max_chunk_combined_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_CHUNK_COMBINED_SIZE`) to limit the total size of a chunked upload. Set it to `null` if you want to disable the limit.
+
 ## Commands (Cleanup)
 
 This package includes a `php artisan filepond:clear` command to clean up the expired files from the temporary storage. File `expiration` minute can be set in the config file, default is 30 minutes. Add this command to your scheduled command list to run daily. Know more about task scheduling here - [Scheduling Artisan Commands](https://laravel.com/docs/8.x/scheduling#scheduling-artisan-commands)
@@ -266,7 +270,7 @@ This command takes a `--all` option which will truncate the `Filepond` model and
 Use `Rule::filepond($rules)` inside Request class or directly in controller or in custom validator to validate your filepond field. See the example.
 
 > [!NOTE]
-> This method will not work when third party storage is set as your temporary storage. The files are uploaded directly to your third party storage and not available locally for any further modification. Calling this method in such condition will throw error that the file is not found.
+> This method will not work when third party storage is set as your temporary storage. The files are uploaded directly to your third party storage and not available locally for any further modification. Calling this method in such condition will throw `UnsupportedDiskException`.
 
 #### field($field, $checkOwnership)
 
@@ -302,7 +306,7 @@ If you need more granular approach and know the ins and outs of this package, yo
 Processing the file object manually will not update the associated `Filepond` model which is used to keep track of the uploaded files. However the expired files will be cleaned up as usual by the scheduled command. It is recommended that you either call the [delete()](#delete) method or update the underlying model by calling [getModel()](#getModel) method after the processing is done.
 
 > [!NOTE]
-> This method is not available when third party storage is set as your temporary storage. The files are uploaded directly to your third party storage and not available locally for any further modification. Calling this method in such condition will throw error that the file is not found.
+> This method is not available when third party storage is set as your temporary storage. The files are uploaded directly to your third party storage and not available locally for any further modification. Calling this method in such condition will throw `UnsupportedDiskException`.
 
 #### getModel()
 

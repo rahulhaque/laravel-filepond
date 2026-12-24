@@ -7,6 +7,8 @@ namespace RahulHaque\Filepond\Utils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
+use RahulHaque\Filepond\Exceptions\InvalidChunkException;
+use RahulHaque\Filepond\Models\Filepond;
 
 class FilepondUtil
 {
@@ -86,5 +88,71 @@ class FilepondUtil
         $previewableSize = config('filepond.max_previewable_file_size');
 
         return $previewableSize === null || $fileSize <= $previewableSize * 1024;
+    }
+
+    /**
+     * Sanitize the client supplied file name to prevent path traversal
+     * and directory separator attacks on the local filesystem
+     *
+     *
+     * @throws InvalidChunkException
+     */
+    public static function sanitizeFilename(?string $filename): string
+    {
+        if ($filename === null || trim($filename) === '' || str_contains($filename, "\0")) {
+            throw new InvalidChunkException('Invalid file name received.');
+        }
+
+        // Normalize backslashes to forward slashes and extract the base
+        // name so that any path traversal attempt is stripped away
+        $basename = basename(str_replace('\\', '/', $filename));
+
+        if ($basename !== $filename || $basename === '.' || $basename === '..') {
+            throw new InvalidChunkException('Invalid file name received.');
+        }
+
+        return $basename;
+    }
+
+    /**
+     * Ensure the FilePond upload belongs to the current user
+     *
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     */
+    public static function authorizeOwner(Filepond $filepond): void
+    {
+        $userId = auth()->id();
+
+        $isOwner = $filepond->created_by === null
+            ? $userId === null
+            : $userId !== null && (int) $filepond->created_by === (int) $userId;
+
+        if (! $isOwner) {
+            abort(403, 'This FilePond upload does not belong to you.');
+        }
+    }
+
+    /**
+     * Reject the request when the given size in bytes exceeds the
+     * configured maximum chunk combined size in kilobytes
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     */
+    public static function assertMaxFileSize(int $bytes): void
+    {
+        $maxChunkCombinedSize = config('filepond.max_chunk_combined_size');
+
+        if ($maxChunkCombinedSize !== null && $bytes > ((int) $maxChunkCombinedSize) * 1024) {
+            abort(413, 'The file exceeds the maximum allowed size of '.((int) $maxChunkCombinedSize).' kilobytes.');
+        }
+    }
+
+    /**
+     * Check if the FilePond upload has passed its expiration time
+     */
+    public static function isExpired(Filepond $filepond): bool
+    {
+        return $filepond->expires_at !== null && $filepond->expires_at->isPast();
     }
 }

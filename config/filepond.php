@@ -91,7 +91,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Set the default validation for filepond's ./process route. In other words
-    | temporary file upload validation.
+    | temporary file upload validation. This will not stop combined chunk size.
+    | To set restriction on combined file size, see `max_chunk_combined_size`.
     |
     */
     'validation_rules' => [
@@ -125,4 +126,18 @@ return [
     |
     */
     'max_previewable_file_size' => env('FILEPOND_MAX_PREVIEWABLE_FILE_SIZE', 5000),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Max Chunk Combined Size (Kilobytes)
+    |--------------------------------------------------------------------------
+    |
+    | Maximum combined size in kilobytes allowed for chunked uploads.
+    | The limit is enforced against the FilePond "Upload-Length" header
+    | as well as the cumulative size of the received chunks.
+    |
+    | Set this to null to disable the limit.
+    |
+    */
+    'max_chunk_combined_size' => env('FILEPOND_MAX_CHUNK_COMBINED_SIZE', null),
 ];

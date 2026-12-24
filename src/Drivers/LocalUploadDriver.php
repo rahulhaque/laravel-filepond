@@ -29,6 +29,9 @@ class LocalUploadDriver implements UploaderInterface
 
     public function initChunkUpload(Request $request): string
     {
+        // Reject uploads exceeding the configured maximum file size
+        FilepondUtil::assertMaxFileSize((int) $request->header('Upload-Length'));
+
         $filepond = $this->model::create([
             'filepath' => '',
             'filename' => '',
@@ -60,10 +63,36 @@ class LocalUploadDriver implements UploaderInterface
         // returning false which will then be casted to int 0
         $uploadedSize = (int) @filesize($tempFilePath);
 
+        $filepond = $this->model::findOrFail($id);
+
+        // Only the owner of the upload can append chunks to it
+        FilepondUtil::authorizeOwner($filepond);
+
+        // If the upload is already finalized or expired, do not accept
+        // any further chunks and report back the current offset
+        if ($filepond->filepath !== '' || FilepondUtil::isExpired($filepond)) {
+            return $uploadedSize;
+        }
+
+        // Validate and sanitize the file name early so malicious
+        // values are rejected before any chunk is written to disk
+        if ($uploadName !== null && $uploadName !== '') {
+            $uploadName = FilepondUtil::sanitizeFilename($uploadName);
+        }
+
         // Check if the received chunk is in correct order
         // If not, then return the offset to retry from
         if ($uploadOffset !== $uploadedSize) {
             return $uploadedSize;
+        }
+
+        // Reject chunks pushing the upload beyond the configured maximum file size
+        if ($uploadLength > 0) {
+            FilepondUtil::assertMaxFileSize($uploadLength);
+        }
+
+        if ($contentLength > 0) {
+            FilepondUtil::assertMaxFileSize($uploadedSize + $contentLength);
         }
 
         $chunkFilePath = $dir.DIRECTORY_SEPARATOR.$uploadOffset.'.chunk';
@@ -72,7 +101,9 @@ class LocalUploadDriver implements UploaderInterface
         // Check if chunk successfully written to disk
         // If not, then delete the chunk and exit
         if ($lastWrittenChunk === false || $lastWrittenChunk === 0 || $lastWrittenChunk !== $contentLength) {
-            unlink($chunkFilePath);
+            if (is_file($chunkFilePath)) {
+                unlink($chunkFilePath);
+            }
             throw new InvalidChunkException;
         }
 
@@ -83,21 +114,35 @@ class LocalUploadDriver implements UploaderInterface
         $lastMergedChunk = stream_copy_to_stream($chunkFile, $tempFile);
         fclose($tempFile);
         fclose($chunkFile);
-        unlink($chunkFilePath);
+        if (is_file($chunkFilePath)) {
+            unlink($chunkFilePath);
+        }
 
         // Check if chunk successfully merged to file
         // If not, then delete the corrupted file
         if ($lastMergedChunk === false || $lastMergedChunk === 0 || $lastWrittenChunk !== $lastMergedChunk) {
-            unlink($tempFilePath);
+            if (is_file($tempFilePath)) {
+                unlink($tempFilePath);
+            }
             throw new InvalidChunkException;
         }
 
         $nextOffset = $uploadedSize + $lastWrittenChunk;
 
         if ($nextOffset === $uploadLength) {
-            rename($tempFilePath, $dir.DIRECTORY_SEPARATOR.$uploadName);
+            if ($uploadName === null || $uploadName === '') {
+                throw new InvalidChunkException('Upload-Name header is required to finalize the upload.');
+            }
 
-            $filepond = $this->model::findOrFail($id);
+            $targetFilePath = $dir.DIRECTORY_SEPARATOR.$uploadName;
+
+            // Defense in depth: the finalized file must never leave
+            // the upload's dedicated temporary directory
+            if (! str_starts_with($targetFilePath, $dir.DIRECTORY_SEPARATOR)) {
+                throw new InvalidChunkException('Invalid file name received.');
+            }
+
+            rename($tempFilePath, $targetFilePath);
 
             $filepond->update([
                 'filepath' => $this->tempFolder.DIRECTORY_SEPARATOR.$id.DIRECTORY_SEPARATOR.$uploadName,
@@ -116,6 +161,9 @@ class LocalUploadDriver implements UploaderInterface
         $id = FilepondUtil::getFilepondId($request->patch);
         $filepond = $this->model::findOrFail($id);
 
+        // Only the owner of the upload can read its offset
+        FilepondUtil::authorizeOwner($filepond);
+
         $filepath = Storage::disk($this->tempDisk)->path($this->tempFolder.DIRECTORY_SEPARATOR.$filepond->id.DIRECTORY_SEPARATOR.$filepond->id.'.temp');
 
         if (! is_file($filepath)) {
@@ -132,6 +180,9 @@ class LocalUploadDriver implements UploaderInterface
         $id = FilepondUtil::getFilepondId($request->getContent());
 
         $filepond = $this->model::findOrFail($id);
+
+        // Only the owner of the upload can delete it
+        FilepondUtil::authorizeOwner($filepond);
 
         if (config('filepond.soft_delete', true)) {
             return $filepond->delete();
