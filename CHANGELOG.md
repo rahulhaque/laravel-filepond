@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-filepond` will be documented in this file.
 
+## 11.5.6 - 2026-12-24
+
+- Addressed Laravel HTTP request changes in latest 11.x release. 🐛
+- Addressed Laravel storage path normalization changes in latest 11.x release. 🐛
+- Local chunk upload performance improvement. 🚀
+- New test cases added to support above changes. 🧪
+
 ## 11.5.5 - 2026-11-02
 
 - Added `Filepond::field()->preview()` helper method to preview temporary uploads after form refresh. ✨
