@@ -32,6 +32,8 @@ class Filepond extends AbstractFilepond
      * Return file object from the field
      *
      * @return \Illuminate\Http\UploadedFile|array<int, \Illuminate\Http\UploadedFile>|null
+     *
+     * @throws Exceptions\UnsupportedDiskException
      */
     public function getFile()
     {
