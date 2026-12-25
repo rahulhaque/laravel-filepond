@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace RahulHaque\Filepond\Tests\Unit;
 
-use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use RahulHaque\Filepond\Exceptions\UnsupportedDiskException;
 use RahulHaque\Filepond\Facades\Filepond;
 use RahulHaque\Filepond\Tests\TestCase;
 use RahulHaque\Filepond\Tests\User;
@@ -39,7 +39,7 @@ class FilepondDiskTest extends TestCase
 
         try {
             Filepond::field($response->content())->getFile();
-        } catch (Exception $e) {
+        } catch (UnsupportedDiskException $e) {
             $this->assertEquals('Unable to create file object for ['.config('filepond.temp_disk').'] disk driver.', $e->getMessage());
         }
     }

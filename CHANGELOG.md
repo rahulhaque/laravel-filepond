@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-filepond` will be documented in this file.
 
+## 13.2.3 - 2026-12-25
+
+- Added `max_chunk_combined_size` config to limit the total size of chunked uploads. ✨
+- Path traversal via FilePond `Upload-Name` header fixed, malicious file names are now rejected. 🐛
+- Chunked uploads can only be patched, resumed or reverted by the user who started them. 🐛
+- Chunked uploads rejected with `413 Content Too Large` when exceeding `max_chunk_combined_size`. 🐛
+- Already finalized and expired chunk uploads no longer accept further chunks. 🐛
+- `InvalidChunkException` now renders as `400 Bad Request` response instead of `500 Internal Server Error`. 🐛
+- Added `UnsupportedDiskException`, thrown instead of generic exception when `getFile()` is called with third party temporary storage. ✨
+- New test cases added to support above changes. 🧪
+
 ## 13.2.2 - 2026-11-03
 
 - Added `Filepond::field()->preview()` helper method to preview temporary uploads after form refresh. ✨
