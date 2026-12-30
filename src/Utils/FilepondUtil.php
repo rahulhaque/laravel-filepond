@@ -155,4 +155,16 @@ class FilepondUtil
     {
         return $filepond->expires_at !== null && $filepond->expires_at->isPast();
     }
+
+    /**
+     * Resolve id from request
+     *
+     * Support: Filepond v4 and v5
+     */
+    public static function getFilepondIdFromRequest(Request $request): string
+    {
+        $content = $request->input('patch') ?? $request->input('id');
+
+        return self::getFilepondId($content);
+    }
 }
