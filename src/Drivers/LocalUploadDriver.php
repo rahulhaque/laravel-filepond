@@ -177,7 +177,7 @@ class LocalUploadDriver implements UploaderInterface
 
     public function deleteFile(Request $request): bool
     {
-        $id = FilepondUtil::getFilepondId($request->getContent());
+        $id = FilepondUtil::getFilepondIdFromRequest($request);
 
         $filepond = $this->model::findOrFail($id);
 
