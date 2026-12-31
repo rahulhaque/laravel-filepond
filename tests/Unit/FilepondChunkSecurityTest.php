@@ -13,6 +13,7 @@ use RahulHaque\Filepond\Exceptions\InvalidChunkException;
 use RahulHaque\Filepond\Models\Filepond;
 use RahulHaque\Filepond\Tests\TestCase;
 use RahulHaque\Filepond\Tests\User;
+use RahulHaque\Filepond\Utils\FilepondUtil;
 
 class FilepondChunkSecurityTest extends TestCase
 {
@@ -183,6 +184,97 @@ class FilepondChunkSecurityTest extends TestCase
         $this->assertSame('text/plain', $filepond->mimetype);
 
         Storage::disk(config('filepond.temp_disk', 'local'))->assertExists($filepond->filepath);
+    }
+
+    #[Test]
+    public function rejects_finalization_with_blocked_extension(): void
+    {
+        $user = User::factory()->create();
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $id = Crypt::decrypt($serverId)['id'];
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.php')->assertStatus(400);
+
+        $filepond = Filepond::find($id);
+
+        // The upload is not finalized and the file never lands under its
+        // executable name
+        $this->assertSame('', $filepond->filepath);
+        $this->assertSame('', $filepond->filename);
+
+        Storage::disk(config('filepond.temp_disk', 'local'))->assertMissing(config('filepond.temp_folder', 'filepond/temp').'/'.$id.'/shell.php');
+    }
+
+    #[Test]
+    public function wildcard_blocked_extensions_reject_php_variants(): void
+    {
+        $user = User::factory()->create();
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.php3')->assertStatus(400);
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.PHP5')->assertStatus(400);
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.phtml')->assertStatus(400);
+    }
+
+    #[Test]
+    public function plain_blocked_extension_matches_exactly(): void
+    {
+        Config::set('filepond.blocked_extensions', ['php']);
+
+        $user = User::factory()->create();
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.php3')
+            ->assertHeader('Upload-Offset', 5);
+    }
+
+    #[Test]
+    public function blocked_extension_check_is_case_insensitive_and_disabling_works(): void
+    {
+        $user = User::factory()->create();
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.PHP')->assertStatus(400);
+
+        Config::set('filepond.blocked_extensions', null);
+
+        $serverId = $this->initChunkUpload($user, 5);
+
+        $this->patchChunk($user, $serverId, 'hello', 0, 5, 'shell.php')
+            ->assertHeader('Upload-Offset', 5);
+    }
+
+    #[Test]
+    public function rejects_copy_to_with_blocked_extension(): void
+    {
+        Storage::fake('public');
+
+        $filepond = Filepond::create([
+            'filepath' => 'filepond/temp/shell.php',
+            'filename' => 'shell.php',
+            'extension' => 'php',
+            'mimetype' => 'application/x-httpd-php',
+            'disk' => 'public',
+            'created_by' => 1,
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        Storage::disk(config('filepond.temp_disk', 'local'))->put($filepond->filepath, 'malicious');
+
+        $this->expectException(InvalidChunkException::class);
+
+        \RahulHaque\Filepond\Facades\Filepond::field(FilepondUtil::makeFilepondId(['id' => $filepond->id]), false)->copyTo('uploads/shell', 'public');
     }
 
     /**

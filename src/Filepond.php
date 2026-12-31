@@ -269,6 +269,8 @@ class Filepond extends AbstractFilepond
      */
     private function putFile(FilepondModel $filepond, string $path, string $disk, string $visibility)
     {
+        FilepondUtil::assertAllowedExtension($filepond->extension);
+
         $permanentDisk = $disk === '' ? $filepond->disk : $disk;
 
         $pathInfo = pathinfo($path);

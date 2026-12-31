@@ -126,7 +126,7 @@ class FilepondUtil
 
         $isOwner = $filepond->created_by === null
             ? $userId === null
-            : $userId !== null && (int) $filepond->created_by === (int) $userId;
+            : $userId !== null && (string) $filepond->created_by === (string) $userId;
 
         if (! $isOwner) {
             abort(403, 'This FilePond upload does not belong to you.');
@@ -146,6 +146,51 @@ class FilepondUtil
         if ($maxChunkCombinedSize !== null && $bytes > ((int) $maxChunkCombinedSize) * 1024) {
             abort(413, 'The file exceeds the maximum allowed size of '.((int) $maxChunkCombinedSize).' kilobytes.');
         }
+    }
+
+    /**
+     * Reject the file when its extension matches the configured blocklist.
+     * Entries may use * and ? wildcards, for example php* matches php,
+     * php3 and phps. Matching is case-insensitive. Only the final
+     * extension is checked, because that is what a web server executes.
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     * @throws InvalidChunkException
+     */
+    public static function assertAllowedExtension(string $extension): void
+    {
+        $blocked = config('filepond.blocked_extensions');
+
+        if ($blocked === null || $extension === '') {
+            return;
+        }
+
+        $extension = strtolower($extension);
+
+        foreach ((array) $blocked as $pattern) {
+            if (fnmatch(strtolower((string) $pattern), $extension)) {
+                throw new InvalidChunkException('This file type is not allowed.');
+            }
+        }
+    }
+
+    /**
+     * Check if the mimetype is a passive type that is safe to render inline.
+     * Active content types such as html, svg and xml are never safe.
+     */
+    public static function isSafeInlineMimetype(string $mimetype): bool
+    {
+        $mimetype = strtolower(trim(explode(';', $mimetype)[0]));
+
+        if ($mimetype === 'application/pdf') {
+            return true;
+        }
+
+        if (str_starts_with($mimetype, 'image/')) {
+            return $mimetype !== 'image/svg+xml';
+        }
+
+        return str_starts_with($mimetype, 'audio/') || str_starts_with($mimetype, 'video/');
     }
 
     /**

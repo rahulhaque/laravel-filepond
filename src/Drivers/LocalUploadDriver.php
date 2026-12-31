@@ -134,6 +134,8 @@ class LocalUploadDriver implements UploaderInterface
                 throw new InvalidChunkException('Upload-Name header is required to finalize the upload.');
             }
 
+            FilepondUtil::assertAllowedExtension(pathinfo($uploadName, PATHINFO_EXTENSION));
+
             $targetFilePath = $dir.DIRECTORY_SEPARATOR.$uploadName;
 
             // Defense in depth: the finalized file must never leave

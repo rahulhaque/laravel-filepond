@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-filepond` will be documented in this file.
 
+## 13.2.4 - 2026-12-31
+
+- Added `blocked_extensions` config to prevent finalizing chunks in temporary third party storage. ✨
+- Restore route now serves only safe mimetypes with ownership and expiration check. ✨
+- Ownership check now uses strings in case user modified the default migration to use UUID or ULID. 🐛
+- New test cases added to support above changes. 🧪
+
 ## 13.2.3 - 2026-12-25
 
 - Added `max_chunk_combined_size` config to limit the total size of chunked uploads. ✨
