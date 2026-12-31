@@ -296,9 +296,7 @@ Calling the `Filepond::field()->moveTo($pathWithFilename)` method works the same
 Calling the `Filepond::field()->preview()` method allows temporary uploaded files to be structurally loaded into FilePond JS's `files` option, following form submission or validation errors. The ownership check from `Filepond::field($field, $checkOwnership)` applies here as well and is enabled by default. For convenience, the `@filepondPreview(old($field))` Blade directive is equivalent to `Filepond::field(old($field))->preview()`.
 
 > [!NOTE]
-> You can configure `max_previewable_file_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_PREVIEWABLE_FILE_SIZE`). Files exceeding this limit will automatically fall back to FilePond's `local` mock file mode. This saves bandwidth by not downloading the full temporary uploaded file in the browser, showing only the file name and size. As a result, file preview will not be available. The restore endpoint enforces this limit server-side as well, responding with `413 Content Too Large` for files exceeding it.
->
-> The restore endpoint also only serves known safe file types (images except SVG, PDF, audio and video) inline. Everything else, like HTML or SVG files, is downloaded as an attachment instead of rendered. All restore responses carry `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy` header. Expired uploads respond with `404 Not Found` and uploads started by another user respond with `403 Forbidden`.
+> You can configure `max_previewable_file_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_PREVIEWABLE_FILE_SIZE`). Files exceeding this limit will automatically fall back to FilePond's `local` mock file mode. This saves bandwidth by not downloading the full temporary uploaded file in the browser, showing only the file name and size. As a result, file preview will not be available. The restore endpoint enforces this limit server-side as well, responding with `413 Content Too Large` for files exceeding it. The restore endpoint also only serves known safe file types.
 
 #### delete()
 
