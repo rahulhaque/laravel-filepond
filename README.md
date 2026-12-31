@@ -254,6 +254,13 @@ By default, `max_previewable_file_size` is set to 5mb which allows files under 5
 
 By default, there is no total file size limit for the chunked uploads. Set `max_chunk_combined_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_CHUNK_COMBINED_SIZE`) to limit the total size of a chunked upload. Set it to `null` if you want to disable the limit.
 
+#### Blocked File Extensions
+
+By default, a list of executable file extensions are blocked. Entries accept `*` and `?` wildcards. Set `blocked_extensions` to `null` in `./config/filepond.php` if you want to disable the check entirely.
+
+> [!NOTE]
+> Chunked uploads do not go through the `validation_rules` as they are uploaded as raw octet streams. Also, controller level validation is unavailable when third party storage is set as temporary disk. This check is the safety net against such scenario.
+
 ## Commands (Cleanup)
 
 This package includes a `php artisan filepond:clear` command to clean up the expired files from the temporary storage. File `expiration` minute can be set in the config file, default is 30 minutes. Add this command to your scheduled command list to run daily. Know more about task scheduling here - [Scheduling Artisan Commands](https://laravel.com/docs/8.x/scheduling#scheduling-artisan-commands)
@@ -289,7 +296,7 @@ Calling the `Filepond::field()->moveTo($pathWithFilename)` method works the same
 Calling the `Filepond::field()->preview()` method allows temporary uploaded files to be structurally loaded into FilePond JS's `files` option, following form submission or validation errors. The ownership check from `Filepond::field($field, $checkOwnership)` applies here as well and is enabled by default. For convenience, the `@filepondPreview(old($field))` Blade directive is equivalent to `Filepond::field(old($field))->preview()`.
 
 > [!NOTE]
-> You can configure `max_previewable_file_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_PREVIEWABLE_FILE_SIZE`). Files exceeding this limit will automatically fall back to FilePond's `local` mock file mode. This saves bandwidth by not downloading the full temporary uploaded file in the browser, showing only the file name and size. As a result, file preview will not be available. The restore endpoint enforces this limit server-side as well, responding with `413 Content Too Large` for files exceeding it.
+> You can configure `max_previewable_file_size` (kb) in `./config/filepond.php` (or via `.env` with `FILEPOND_MAX_PREVIEWABLE_FILE_SIZE`). Files exceeding this limit will automatically fall back to FilePond's `local` mock file mode. This saves bandwidth by not downloading the full temporary uploaded file in the browser, showing only the file name and size. As a result, file preview will not be available. The restore endpoint enforces this limit server-side as well, responding with `413 Content Too Large` for files exceeding it. The restore endpoint also only serves known safe file types.
 
 #### delete()
 
