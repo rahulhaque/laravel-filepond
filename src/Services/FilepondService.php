@@ -113,6 +113,13 @@ class FilepondService
 
         $filepond = $this->model::findOrFail($id);
 
+        // Only the owner of the upload can restore it
+        FilepondUtil::authorizeOwner($filepond);
+
+        if (FilepondUtil::isExpired($filepond)) {
+            abort(404, 'File not found.');
+        }
+
         $disk = Storage::disk($this->tempDisk);
 
         if (! $disk->exists($filepond->filepath)) {
@@ -123,14 +130,23 @@ class FilepondService
             abort(413, 'File exceeds the maximum previewable file size.');
         }
 
+        // The mimetype is client controlled, so only known passive types are
+        // rendered inline. Anything else (html, svg, xml...) is downloaded
+        // to prevent script execution on the application origin.
+        $disposition = FilepondUtil::isSafeInlineMimetype((string) $filepond->mimetype)
+            ? 'inline'
+            : 'attachment';
+
         return $disk->response(
             $filepond->filepath,
             $filepond->filename,
             [
                 'Access-Control-Expose-Headers' => 'Content-Disposition, Content-Length, X-Content-Transfer-Id',
                 'Content-Type' => $filepond->mimetype,
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
             ],
-            'inline'
+            $disposition
         );
     }
 

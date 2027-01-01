@@ -42,9 +42,15 @@ class Filepond extends Model
 
     public function scopeOwned($query)
     {
-        $query->when(auth()->check(), function ($query) {
+        // Authenticated users only see their own uploads while guests
+        // only see uploads that were created without an owner
+        if (auth()->check()) {
             $query->where($this->getTable().'.created_by', auth()->id());
-        });
+
+            return;
+        }
+
+        $query->whereNull($this->getTable().'.created_by');
     }
 
     public function creator()

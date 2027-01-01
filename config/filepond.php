@@ -129,6 +129,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Blocked File Extensions
+    |--------------------------------------------------------------------------
+    |
+    | File extensions that must never reach the permanent disk.
+    |
+    | When a chunked upload is finalized, `Rule::filepond($rules)` will
+    | validate the temporary file before moving or copying it to disk.
+    | While using third party disk as temprary storage, this will
+    | guard any suspicious files to be stored in the server.
+    |
+    | Set this to null to disable the check entirely.
+    |
+    */
+    'blocked_extensions' => [
+        'php*', 'phtml', 'phar', 'asp', 'aspx', 'jsp',
+        'jspx', 'cgi', 'pl', 'py', 'sh', 'htaccess',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Max Chunk Combined Size (Kilobytes)
     |--------------------------------------------------------------------------
     |

@@ -150,6 +150,8 @@ class S3UploadDriver implements UploaderInterface
 
             $uploadName = FilepondUtil::sanitizeFilename($uploadName);
 
+            FilepondUtil::assertAllowedExtension(pathinfo($uploadName, PATHINFO_EXTENSION));
+
             $tags = array_map(
                 fn ($tag): array => [
                     'ETag' => $tag['ETag'],
