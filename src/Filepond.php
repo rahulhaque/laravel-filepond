@@ -131,7 +131,8 @@ class Filepond extends AbstractFilepond
      *     mimetype: string,
      *     filename: string,
      *     location: string,
-     *     url: string
+     *     url: string,
+     *     size: number
      * }|array<int, array{
      *     id: int,
      *     dirname: string,
@@ -140,7 +141,8 @@ class Filepond extends AbstractFilepond
      *     mimetype: string,
      *     filename: string,
      *     location: string,
-     *     url: string
+     *     url: string,
+     *     size: number
      * }>|null
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
@@ -178,7 +180,8 @@ class Filepond extends AbstractFilepond
      *     mimetype: string,
      *     filename: string,
      *     location: string,
-     *     url: string
+     *     url: string,
+     *     size: number
      * }|array<int, array{
      *     id: int,
      *     dirname: string,
@@ -187,7 +190,8 @@ class Filepond extends AbstractFilepond
      *     mimetype: string,
      *     filename: string,
      *     location: string,
-     *     url: string
+     *     url: string,
+     *     size: number
      * }>|null
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
@@ -262,7 +266,8 @@ class Filepond extends AbstractFilepond
      *     mimetype: string,
      *     filename: string,
      *     location: string,
-     *     url: string
+     *     url: string,
+     *     size: number
      * }
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
@@ -290,6 +295,7 @@ class Filepond extends AbstractFilepond
             'filename' => basename($path.'.'.$filepond->extension, '.'.$filepond->extension),
             'location' => $path.'.'.$filepond->extension,
             'url' => Storage::disk($permanentDisk)->url($path.'.'.$filepond->extension),
+            'size' => Storage::disk($permanentDisk)->size($path.'.'.$filepond->extension),
         ];
     }
 }
