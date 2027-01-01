@@ -50,7 +50,7 @@ class LocalUploadDriver implements UploaderInterface
 
     public function handleChunk(Request $request): int
     {
-        $id = FilepondUtil::getFilepondId($request->patch);
+        $id = FilepondUtil::getFilepondIdFromRequest($request);
         $dir = Storage::disk($this->tempDisk)->path($this->tempFolder.DIRECTORY_SEPARATOR.$id);
         $tempFilePath = $dir.DIRECTORY_SEPARATOR.$id.'.temp';
 
@@ -160,7 +160,7 @@ class LocalUploadDriver implements UploaderInterface
 
     public function calculateOffset(Request $request): int
     {
-        $id = FilepondUtil::getFilepondId($request->patch);
+        $id = FilepondUtil::getFilepondIdFromRequest($request);
         $filepond = $this->model::findOrFail($id);
 
         // Only the owner of the upload can read its offset
@@ -179,7 +179,7 @@ class LocalUploadDriver implements UploaderInterface
 
     public function deleteFile(Request $request): bool
     {
-        $id = FilepondUtil::getFilepondId($request->getContent());
+        $id = FilepondUtil::getFilepondIdFromRequest($request);
 
         $filepond = $this->model::findOrFail($id);
 
