@@ -132,7 +132,7 @@ class Filepond extends AbstractFilepond
      *     filename: string,
      *     location: string,
      *     url: string,
-     *     size: number
+     *     size: int
      * }|array<int, array{
      *     id: int,
      *     dirname: string,
@@ -142,7 +142,7 @@ class Filepond extends AbstractFilepond
      *     filename: string,
      *     location: string,
      *     url: string,
-     *     size: number
+     *     size: int
      * }>|null
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
@@ -181,7 +181,7 @@ class Filepond extends AbstractFilepond
      *     filename: string,
      *     location: string,
      *     url: string,
-     *     size: number
+     *     size: int
      * }|array<int, array{
      *     id: int,
      *     dirname: string,
@@ -191,7 +191,7 @@ class Filepond extends AbstractFilepond
      *     filename: string,
      *     location: string,
      *     url: string,
-     *     size: number
+     *     size: int
      * }>|null
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
@@ -267,7 +267,7 @@ class Filepond extends AbstractFilepond
      *     filename: string,
      *     location: string,
      *     url: string,
-     *     size: number
+     *     size: int
      * }
      *
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
